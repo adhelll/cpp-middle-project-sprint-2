@@ -18,8 +18,6 @@ struct parse_result {
 
 template <fixed_string str>
 struct parse_format_string {
-    static std::optional<char> active_spec;
-
     static consteval std::expected<size_t, parse_error> get_number_placeholders() {
         constexpr size_t N = str.size();
         if (!N)
@@ -136,7 +134,7 @@ public:
 
 template <fixed_string str>
 constexpr auto operator""_fs() {
-    return str;
+    return format_string<str>();
 }
 
 }  // namespace stdx::details

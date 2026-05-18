@@ -12,7 +12,7 @@ namespace stdx {
 
 template <details::format_string fmt, details::fixed_string source, typename... Ts, size_t... Is>
 consteval auto scan_impl(std::index_sequence<Is...>) {
-    return stdx::details::scan_result<std::remove_cvref_t<Ts>...>(stdx::details::parse_input<Is, fmt, source, Ts>()...);
+    return stdx::details::scan_result<Ts...>(stdx::details::parse_input<Is, fmt, source, Ts>()...);
 }
 
 template <details::format_string fmt, details::fixed_string source, typename... Ts>

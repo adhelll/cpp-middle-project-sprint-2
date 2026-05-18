@@ -60,15 +60,18 @@ consteval auto get_current_source_for_parsing() {
 }
 
 template <typename T>
-concept signed_type = std::signed_integral<std::remove_cvref_t<T>>;
+concept signed_type = std::signed_integral<std::remove_const_t<T>>;
 
 template <typename T>
-concept unsigned_type = std::unsigned_integral<std::remove_cvref_t<T>>;
+concept unsigned_type = std::unsigned_integral<std::remove_const_t<T>>;
 
-template <fixed_string str, std::integral T>
+template <typename T>
+concept numeric_type = signed_type<T> || unsigned_type<T>;
+
+template <fixed_string str, numeric_type T>
 consteval std::expected<T, parse_error> parse_value() {
     constexpr auto value = [] -> std::expected<T, parse_error> {
-        T res{};
+        std::remove_cvref_t<T> res{};
 
         if (std::from_chars(str.data, str.data + str.size(), res).ec != std::errc{}) {
             return std::unexpected(parse_error{"Failed to parse numeric"});
@@ -81,7 +84,7 @@ consteval std::expected<T, parse_error> parse_value() {
 }
 
 template <typename T>
-concept string_type = std::is_same_v<std::remove_cvref_t<T>, std::string_view>;
+concept string_type = std::is_same_v<std::remove_const_t<T>, std::string_view>;
 
 template <fixed_string str, string_type T>
 consteval std::expected<T, parse_error> parse_value() {
@@ -115,10 +118,9 @@ template <char Spec, typename T>
 inline constexpr bool spec_type_checker_v = spec_type_checker<Spec, T>::value;
 
 template <int I, format_string fmt, fixed_string source, typename T>
-consteval std::remove_cvref_t<T> parse_input() {
+consteval T parse_input() {
     constexpr auto sub_str_pos = get_current_source_for_parsing<I, fmt, source>();
     constexpr auto sub_str_size = sub_str_pos.second - sub_str_pos.first;
-    constexpr auto src_sv = source.to_sv();
     constexpr auto spec = fmt.placeholder_spec[I];
 
     if constexpr (spec.has_value()) {
@@ -128,7 +130,7 @@ consteval std::remove_cvref_t<T> parse_input() {
     constexpr auto sub_str =
         fixed_string<sub_str_size>(source.data + sub_str_pos.first, source.data + sub_str_pos.second);
 
-    constexpr auto res = parse_value<sub_str, std::remove_cvref_t<T>>();
+    constexpr auto res = parse_value<sub_str, T>();
 
     if constexpr (!res.has_value()) {
         constexpr auto err = res.error();
